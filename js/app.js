@@ -420,7 +420,7 @@ function closePopover() { pop.hidden = true; pop.innerHTML = ''; }
 document.addEventListener('mousedown', (e) => {
   if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('.bm-btn, .ribbon, .flag, .pin, #selbar')) closePopover();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePopover(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closePopover(); if (!selbar.hidden) clearSel(); } });
 viewer.addEventListener('scroll', () => { if (!pop.hidden) closePopover(); });
 
 let toastTimer;
@@ -1019,6 +1019,8 @@ function showSelbar() {
       const t = selCaps.map((c) => c.text).join(' ');
       try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch { toast('복사하지 못했어요'); }
     } }, '📋'),
+    el('span', { class: 'vsep' }),
+    el('button', { class: 'sbclose', type: 'button', title: '닫기 (Esc)', 'aria-label': '도구 막대 닫기', onmousedown: keep, onclick: clearSel }, '✕'),
   );
   selbar.hidden = false;
   placeSelbar();

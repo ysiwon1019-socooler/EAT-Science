@@ -195,9 +195,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- 본문 표시: 형광펜·책갈피·메모 위치 ---------- */
 .marks { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.hl { position: absolute; mix-blend-mode: multiply; opacity: .62; border-radius: 2px; }
+.hl { position: absolute; mix-blend-mode: multiply; opacity: .38; border-radius: 2px; }
 .hl.flash { animation: hlflash 1.4s ease 2; }
-@keyframes hlflash { 50% { opacity: .15; } }
+@keyframes hlflash { 50% { opacity: .08; } }
 .uline { position: absolute; border-bottom: 2.5px solid; }
 .uline.dash { border-bottom-style: dashed; border-bottom-width: 2px; }
 .flag { position: absolute; right: 0; z-index: 3; height: 22px; min-width: 26px; padding: 0 6px 0 10px; font-size: 12px; line-height: 22px; border-radius: 11px 0 0 11px; cursor: pointer; box-shadow: -1px 1px 3px rgba(0,0,0,.18); transform: translateY(-50%); white-space: nowrap; }
@@ -211,6 +211,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .selbar .hlsw:hover { transform: scale(1.12); }
 .selbar .sb { border: none; background: rgba(255,255,255,.12); color: #fff; border-radius: 8px; padding: 5px 9px; font-size: 12.5px; white-space: nowrap; }
 .selbar .sb:hover { background: rgba(255,255,255,.25); }
+.selbar .sbclose { border: none; background: transparent; color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 15px; line-height: 1; margin-left: 2px; opacity: .75; }
+.selbar .sbclose:hover { background: rgba(255,255,255,.2); opacity: 1; }
 .selbar .vsep { width: 1px; height: 20px; background: rgba(255,255,255,.25); margin: 0 3px; }
 .item .quote { font-size: 12.5px; color: #4b463f; border-left: 3px solid rgba(0,0,0,.15); padding-left: 7px; margin: 4px 0; max-height: 3.2em; overflow: hidden; }
 .popover .quote { font-size: 12.5px; color: #4b463f; border-left: 3px solid rgba(0,0,0,.15); padding-left: 8px; margin-bottom: 10px; max-height: 6.5em; overflow: auto; line-height: 1.5; }
@@ -218,3 +220,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .selbar { flex-wrap: wrap; max-width: 94vw; justify-content: center; }
   .selbar .hlsw { width: 28px; height: 28px; }
 }
+.selbar[hidden], .popover[hidden], .toast[hidden] { display: none !important; }
