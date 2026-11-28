@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>식생활코칭 스터디룸</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn only-mobile" id="btnSidebar" title="목차 열기" aria-label="목차 열기">☰</button>
+    <div class="brand">
+      <span class="brand-mark">🥕</span>
+      <div>
+        <div class="brand-title">식생활코칭 스터디룸</div>
+        <div class="brand-sub">학교영양상담(식생활코칭) 연구회</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn ghost" id="btnExport" title="책갈피·메모를 파일로 내려받아 보관합니다">⬇ 백업</button>
+      <label class="btn ghost" title="백업 파일에서 책갈피·메모를 불러옵니다">⬆ 불러오기
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+      </label>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="toc" role="tab">📚 목차</button>
+        <button class="tab" data-tab="bookmarks" role="tab">🔖 책갈피 <span class="count" id="cntBookmarks">0</span></button>
+        <button class="tab" data-tab="memos" role="tab">📝 메모 <span class="count" id="cntMemos">0</span></button>
+      </nav>
+
+      <section class="panel active" id="panel-toc">
+        <input class="search" id="tocFilter" type="search" placeholder="목차 검색…">
+        <div id="tocTree"></div>
+      </section>
+
+      <section class="panel" id="panel-bookmarks">
+        <div class="filter-row" id="bmFilter"></div>
+        <div class="list" id="bmList"></div>
+      </section>
+
+      <section class="panel" id="panel-memos">
+        <div class="filter-row" id="memoFilter"></div>
+        <div class="list" id="memoList"></div>
+      </section>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main">
+      <div class="toolbar">
+        <div class="crumbs" id="crumbs">목차에서 공부할 부분을 골라 주세요</div>
+        <div class="tool-group">
+          <button class="icon-btn" id="btnPrev" title="이전 단원">◀</button>
+          <button class="icon-btn" id="btnNext" title="다음 단원">▶</button>
+          <span class="sep"></span>
+          <button class="icon-btn" id="btnZoomOut" title="축소">−</button>
+          <span class="zoom" id="zoomLabel">100%</span>
+          <button class="icon-btn" id="btnZoomIn" title="확대">＋</button>
+          <span class="sep"></span>
+          <span class="page-ind" id="pageInd"></span>
+          <button class="btn soft" id="btnBookmarkHere" title="지금 보고 있는 페이지에 책갈피">🔖 책갈피</button>
+          <button class="btn soft" id="btnMemoHere" title="지금 보고 있는 페이지에 메모 (본문을 드래그해서 선택하면 인용됩니다)">📝 메모</button>
+        </div>
+      </div>
+      <div class="viewer" id="viewer">
+        <div class="welcome" id="welcome">
+          <h1>오늘도 한 단원씩 🌱</h1>
+          <p>왼쪽 <b>목차</b>에서 단원을 누르면 이곳에 자료가 펼쳐집니다.</p>
+          <ul>
+            <li>🔖 페이지마다 <b>책갈피</b>를 꽂고 색을 바꿀 수 있어요.</li>
+            <li>📝 본문을 드래그한 뒤 <b>메모</b>를 누르면 그 문장이 인용된 메모가 만들어져요.</li>
+            <li>🎨 메모 글자의 크기·색·굵기를 바꾸고, 메모지 색도 6가지 파스텔 색 중에서 고를 수 있어요.</li>
+            <li>💾 모든 기록은 이 브라우저에 날짜·시간과 함께 저장됩니다. 다른 기기로 옮길 땐 <b>⬇ 백업</b>을 이용하세요.</li>
+          </ul>
+          <div class="welcome-books" id="welcomeBooks"></div>
+        </div>
+        <div id="pages"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="popover" id="popover" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="data/toc.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
