@@ -350,7 +350,7 @@ function renderToc() {
     );
     const body = el('div', { class: 'book-body' });
     for (const n of book.flat) {
-      body.append(el('button', { class: `node d${Math.min(n.depth, 2)}`, 'data-id': n.id, title: n.title, onclick: () => openNode(n) },
+      body.append(el('button', { class: `node d${Math.min(n.depth, 2)}` + (n.depth > 0 && !n.anchor && n.children.length ? ' kids' : ''), 'data-id': n.id, title: n.title, onclick: () => openNode(n) },
         el('span', {}, n.title), el('span', { class: 'dots' }), el('span', { class: 'pg' }, 'p.' + n.page)));
     }
     box.append(head, body);

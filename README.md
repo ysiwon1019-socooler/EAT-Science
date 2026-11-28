@@ -2,7 +2,7 @@
 
 학교영양상담(식생활코칭) 연구회 스터디 자료를 웹에서 공부할 수 있게 만든 정적 웹사이트입니다.
 
-- **3과학으로 접근하는 학교 식생활코칭** (연구회 스터디 자료, 51쪽) — `pdf/study.pdf`
+- **3과학으로 접근하는 학교 식생활코칭** (개인 스터디 자료, 54쪽) — `pdf/study.pdf`
 - **나채움 플래너 — 유치원부터 성인까지** (260쪽) — `pdf/planner.pdf`
 
 ## 기능
@@ -22,12 +22,20 @@ PDF를 읽어 오기 때문에 웹 서버로 열어야 합니다(파일 더블�
 - **GitHub Pages**: 저장소 Settings → Pages → 이 브랜치의 `/ (root)` 선택
 - **내 컴퓨터에서**: 이 폴더에서 `python3 -m http.server` 실행 후 http://localhost:8000 접속
 
+## 자료가 바뀌었을 때
+1. 새 PDF를 같은 이름으로 `pdf/study.pdf`(또는 `pdf/planner.pdf`)에 덮어씁니다.
+2. 목차를 다시 뽑습니다: `python3 tools/build_toc.py` (필요: `pdftotext`, `pip install pypdf`)
+3. `data/toc.js`와 PDF를 함께 커밋합니다.
+
+내용이 앞뒤로 밀리면 전에 저장한 형광펜·책갈피·메모 위치가 어긋날 수 있습니다.
+
 ## 구조
 ```
 index.html         화면 구성
 css/style.css      디자인
 js/app.js          목차·뷰어·책갈피·메모 기능
-data/toc.js        목차 데이터 (PDF에서 추출)
+data/toc.js        목차 데이터 (tools/build_toc.py 로 PDF에서 추출)
+tools/             목차 추출 스크립트
 pdf/               원본 PDF
 vendor/pdfjs/      PDF 렌더링 라이브러리 (Mozilla pdf.js, Apache-2.0)
 ```
