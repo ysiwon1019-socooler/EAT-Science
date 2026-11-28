@@ -30,6 +30,7 @@
         <button class="tab active" data-tab="toc" role="tab">📚 목차</button>
         <button class="tab" data-tab="bookmarks" role="tab">🔖 책갈피 <span class="count" id="cntBookmarks">0</span></button>
         <button class="tab" data-tab="memos" role="tab">📝 메모 <span class="count" id="cntMemos">0</span></button>
+        <button class="tab" data-tab="highlights" role="tab">🖍 형광펜 <span class="count" id="cntHighlights">0</span></button>
       </nav>
 
       <section class="panel active" id="panel-toc">
@@ -40,6 +41,11 @@
       <section class="panel" id="panel-bookmarks">
         <div class="filter-row" id="bmFilter"></div>
         <div class="list" id="bmList"></div>
+      </section>
+
+      <section class="panel" id="panel-highlights">
+        <div class="filter-row" id="hlFilter"></div>
+        <div class="list" id="hlList"></div>
       </section>
 
       <section class="panel" id="panel-memos">
@@ -71,7 +77,8 @@
           <p>왼쪽 <b>목차</b>에서 단원을 누르면 이곳에 자료가 펼쳐집니다.</p>
           <ul>
             <li>🔖 페이지마다 <b>책갈피</b>를 꽂고 색을 바꿀 수 있어요.</li>
-            <li>📝 본문을 드래그한 뒤 <b>메모</b>를 누르면 그 문장이 인용된 메모가 만들어져요.</li>
+            <li>🖍 본문을 드래그하면 작은 도구 막대가 떠요. 색을 누르면 <b>형광펜</b>이 칠해지고, 그 자리에 바로 <b>책갈피</b>나 <b>메모</b>를 달 수 있어요.</li>
+            <li>칠한 형광펜을 누르면 색을 바꾸거나 메모를 달거나 지울 수 있어요.</li>
             <li>🎨 메모 글자의 크기·색·굵기를 바꾸고, 메모지 색도 6가지 파스텔 색 중에서 고를 수 있어요.</li>
             <li>💾 모든 기록은 이 브라우저에 날짜·시간과 함께 저장됩니다. 다른 기기로 옮길 땐 <b>⬇ 백업</b>을 이용하세요.</li>
           </ul>
@@ -82,6 +89,7 @@
     </main>
   </div>
 
+  <div class="selbar" id="selbar" hidden></div>
   <div class="popover" id="popover" hidden></div>
   <div class="toast" id="toast" hidden></div>
 

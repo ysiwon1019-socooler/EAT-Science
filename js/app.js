@@ -18,6 +18,7 @@ const PASTELS = [
   { id: 'sky',      name: '하늘',   hex: '#D7EAFF' },
   { id: 'lavender', name: '라벤더', hex: '#E6DDFF' },
 ];
+const HL = { pink: '#FF9EBB', peach: '#FFC285', lemon: '#FFE55C', mint: '#94E3B8', sky: '#9CCBFF', lavender: '#C6B0FF' };
 const RIBBON = { pink: '#F4A3B8', peach: '#F6BE8A', lemon: '#EED45E', mint: '#8DD3AE', sky: '#8FBFF0', lavender: '#B7A3F0' };
 const TEXT_COLORS = [
   { name: '기본(진회색)', hex: '#33302b' }, { name: '빨강', hex: '#d9433b' }, { name: '주황', hex: '#e8730c' },
@@ -31,7 +32,7 @@ const pastel = (id) => (PASTELS.find((p) => p.id === id) || PASTELS[2]).hex;
  *  저장소 (localStorage)
  * ========================================================= */
 const store = {
-  data: { bookmarks: [], memos: [], last: null, zoom: 1, collapsed: {} },
+  data: { bookmarks: [], memos: [], highlights: [], last: null, zoom: 1, collapsed: {} },
   load() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
@@ -232,13 +233,18 @@ async function drawPage(pageEl) {
     textDiv.style.setProperty('--scale-factor', scale);
     const tl = new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: textDiv, viewport });
     await tl.render();
+    // 일부 PDF(플래너)에 들어 있는, 화면 글자와 맞지 않게 늘어난 숨은 글자는 선택·형광펜에서 제외
+    for (const sp of textDiv.querySelectorAll('span')) {
+      const m = /scaleX\(([\d.e-]+)\)/.exec(sp.style.transform);
+      if (m && (+m[1] < 0.35 || +m[1] > 3)) sp.remove();
+    }
     textDiv.append(el('div', { class: 'endOfContent' }));
-    textDiv.addEventListener('mousedown', () => textDiv.classList.add('selecting'));
-    document.addEventListener('mouseup', () => textDiv.classList.remove('selecting'));
 
-    [...pageEl.children].forEach((c) => { if (!c.classList.contains('ribbon')) c.remove(); });
-    pageEl.prepend(canvas, textDiv);
+    [...pageEl.children].forEach((c) => c.remove());
+    pageEl.append(canvas, textDiv);
     pageEl.dataset.renderedWidth = w;
+    const wrapEl = pageEl.closest('.page-wrap');
+    if (wrapEl) refreshPageDecor(wrapEl);
   } catch (e) {
     console.error(e);
     pageEl.innerHTML = '<div class="loading">페이지를 불러오지 못했어요. (웹 서버로 열었는지 확인해 주세요)</div>';
@@ -253,10 +259,14 @@ function isNearViewport(e) {
   return r.bottom > v.top - 800 && r.top < v.bottom + 800;
 }
 
-function scrollToPage(p, flash) {
+function scrollToPage(p, flash, y = null) {
   const wrap = $(`#pg-${p}`, pagesEl);
   if (!wrap) return;
-  viewer.scrollTop = wrap.offsetTop - 12;
+  if (y == null) viewer.scrollTop = wrap.offsetTop - 12;
+  else {
+    const page = $('.page', wrap);
+    viewer.scrollTop = page.offsetTop + y * page.offsetHeight - viewer.clientHeight * 0.3;
+  }
   if (flash) { wrap.classList.remove('flash'); void wrap.offsetWidth; wrap.classList.add('flash'); }
   updatePageIndicator();
 }
@@ -397,7 +407,7 @@ function openPopover(anchor, content) {
   pop.innerHTML = '';
   pop.append(content);
   pop.hidden = false;
-  const r = anchor.getBoundingClientRect();
+  const r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor;
   const pw = pop.offsetWidth, ph = pop.offsetHeight;
   let left = Math.min(window.innerWidth - pw - 10, Math.max(10, r.left + r.width / 2 - pw / 2));
   let top = r.bottom + 8;
@@ -408,7 +418,7 @@ function openPopover(anchor, content) {
 }
 function closePopover() { pop.hidden = true; pop.innerHTML = ''; }
 document.addEventListener('mousedown', (e) => {
-  if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('.bm-btn, .ribbon')) closePopover();
+  if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('.bm-btn, .ribbon, .flag, .pin, #selbar')) closePopover();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePopover(); });
 viewer.addEventListener('scroll', () => { if (!pop.hidden) closePopover(); });
@@ -438,7 +448,8 @@ function swatchRow(selected, onPick, small = false) {
 /* =========================================================
  *  책갈피
  * ========================================================= */
-const findBookmark = (bookId, p) => store.data.bookmarks.find((b) => b.book === bookId && b.page === p);
+/** 페이지 전체 책갈피(y 없음) */
+const findBookmark = (bookId, p) => store.data.bookmarks.find((b) => b.book === bookId && b.page === p && b.y == null);
 let lastBmColor = 'pink';
 
 function toggleBookmark(bookId, p, anchor) {
@@ -453,12 +464,27 @@ function toggleBookmark(bookId, p, anchor) {
   editBookmark(bm, anchor || $(`#pg-${p} .bm-btn`));
 }
 
+/** 드래그한 문장 자리에 책갈피 */
+function addBookmarkAt(cap) {
+  const bm = {
+    id: uid(), book: cap.book, page: cap.page, y: cap.y, rects: cap.rects, quote: cap.text,
+    title: cap.text.length > 40 ? cap.text.slice(0, 40) + '…' : cap.text,
+    color: lastBmColor, createdAt: nowISO(), updatedAt: nowISO(),
+  };
+  store.data.bookmarks.push(bm);
+  store.save();
+  toast(`🔖 p.${cap.page} 문장 책갈피 저장 · ${fmt(bm.createdAt)}`);
+  refreshAll();
+  const flag = $(`.flag[data-id="${bm.id}"]`);
+  editBookmark(bm, flag || cap.box);
+}
+
 function editBookmark(bm, anchor) {
   const input = el('input', { type: 'text', value: bm.title, placeholder: '책갈피 이름' });
   const meta = el('div', { class: 'meta' });
   const paintMeta = () => {
     meta.innerHTML = '';
-    meta.append(`${bookById[bm.book].title} · p.${bm.page}`, el('br'), `처음 저장: ${fmt(bm.createdAt)}`, el('br'), `마지막 저장: ${fmt(bm.updatedAt)}`);
+    meta.append(`${bookById[bm.book].title} · p.${bm.page}${bm.y != null ? ' (문장 위치)' : ''}`, el('br'), `처음 저장: ${fmt(bm.createdAt)}`, el('br'), `마지막 저장: ${fmt(bm.updatedAt)}`);
   };
   paintMeta();
   const saveTitle = () => {
@@ -469,6 +495,7 @@ function editBookmark(bm, anchor) {
   input.addEventListener('change', saveTitle);
   const box = el('div', {},
     el('h4', {}, '🔖 책갈피'),
+    bm.quote ? el('div', { class: 'quote' }, bm.quote) : null,
     el('div', { class: 'row' }, input),
     el('div', { class: 'row' }, el('span', { style: 'font-size:12px;color:#7b746a' }, '색상'),
       swatchRow(bm.color, (c) => { bm.color = c; lastBmColor = c; bm.updatedAt = nowISO(); store.save(); paintMeta(); refreshAll(); })),
@@ -478,7 +505,7 @@ function editBookmark(bm, anchor) {
       el('button', { class: 'btn primary', onclick: () => { saveTitle(); closePopover(); toast('🔖 책갈피 저장됨'); } }, '저장'),
     ),
   );
-  if (anchor && anchor.isConnected) openPopover(anchor, box);
+  if (anchor && (anchor.isConnected || !anchor.nodeType)) openPopover(anchor, box);
 }
 
 function removeBookmark(id) {
@@ -502,10 +529,13 @@ function selectedQuote(bookId, p) {
   return sel.toString().replace(/\s+/g, ' ').trim().slice(0, 600);
 }
 
-function addMemo(bookId, p) {
-  const quote = selectedQuote(bookId, p);
+function addMemo(bookId, p, cap) {
+  if (cap === undefined) cap = (captureSelection() || []).find((c) => c.book === bookId && c.page === p) || null;
+  const quote = cap ? cap.text : selectedQuote(bookId, p);
   const memo = { id: uid(), book: bookId, page: p, color: lastMemoColor, html: '', createdAt: null, updatedAt: null, draft: true };
+  if (cap) { memo.y = cap.y; memo.rects = cap.rects; memo.quote = cap.text; }
   if (quote) memo.html = `<blockquote>${escapeHtml(quote)}</blockquote><p><br></p>`;
+  hideSelbar();
   window.getSelection()?.removeAllRanges();
   store.data.memos.push(memo);
   openEditorId = memo.id;
@@ -537,6 +567,7 @@ function memoCard(m) {
     swatchRow(m.color, (c) => {
       m.color = c; lastMemoColor = c; m.updatedAt = nowISO(); store.save();
       card.style.background = pastel(c); refreshLists();
+      const w = $(`#pg-${m.page}`, pagesEl); if (w) refreshPageDecor(w);
       when.textContent = `📝 작성 ${fmt(m.createdAt)}  ·  수정 ${fmt(m.updatedAt)}`;
     }, true),
     el('button', { class: 'mini', onclick: () => { openEditorId = m.id; renderPageMemos(m.book, m.page); } }, '✏️ 편집'),
@@ -653,6 +684,7 @@ function memoEditor(m) {
     openEditorId = null;
     renderPageMemos(m.book, m.page);
     refreshLists();
+    const w = $(`#pg-${m.page}`, pagesEl); if (w) refreshPageDecor(w);
     toast(`📝 메모 저장 · ${fmt(t)}`);
   }
   function doCancel() {
@@ -683,6 +715,7 @@ function removeMemo(id) {
   store.save();
   if (m) renderPageMemos(m.book, m.page);
   refreshLists();
+  const w = m && $(`#pg-${m.page}`, pagesEl); if (w) refreshPageDecor(w);
   toast('메모를 삭제했어요');
 }
 
@@ -729,7 +762,7 @@ function escapeHtml(s) {
 /* =========================================================
  *  사이드바: 책갈피·메모 목록
  * ========================================================= */
-const filters = { bm: 'all', memo: 'all' };
+const filters = { bm: 'all', memo: 'all', hl: 'all' };
 function filterChips(container, key, items) {
   container.innerHTML = '';
   const mk = (id, label, sw) => el('button', {
@@ -739,18 +772,19 @@ function filterChips(container, key, items) {
   container.append(mk('all', `전체 ${items.length}`));
   for (const c of PASTELS) {
     const n = items.filter((x) => x.color === c.id).length;
-    if (n) container.append(mk(c.id, String(n), key === 'bm' ? RIBBON[c.id] : c.hex));
+    if (n) container.append(mk(c.id, String(n), key === 'bm' ? RIBBON[c.id] : key === 'hl' ? HL[c.id] : c.hex));
   }
 }
 
-function goTo(bookId, p) {
+async function goTo(bookId, p, y = null) {
   const sec = sectionOf(bookId, p);
   if (current && current.node === sec) {
     current.activeId = sec.id; highlightToc(); renderCrumbs(); closeSidebarMobile();
-    scrollToPage(p, true);
-    return Promise.resolve();
+    scrollToPage(p, y == null, y);
+    return;
   }
-  return openNode(sec, { scrollPage: p, flash: true });
+  await openNode(sec, { scrollPage: p, flash: y == null });
+  if (y != null) scrollToPage(p, false, y);
 }
 
 function refreshLists() {
@@ -764,11 +798,12 @@ function refreshLists() {
   const bmList = $('#bmList');
   bmList.innerHTML = '';
   const bmShown = bms.filter((b) => filters.bm === 'all' || b.color === filters.bm);
-  if (!bmShown.length) bmList.append(el('div', { class: 'empty' }, '아직 책갈피가 없어요.', el('br'), '페이지 위의 🔖 버튼으로 꽂아 보세요.'));
+  if (!bmShown.length) bmList.append(el('div', { class: 'empty' }, '아직 책갈피가 없어요.', el('br'), '페이지 위의 🔖 버튼이나', el('br'), '본문을 드래그해서 꽂아 보세요.'));
   for (const b of bmShown) {
-    const item = el('div', { class: 'item', style: `background:${pastel(b.color)};border-left:6px solid ${RIBBON[b.color]}`, tabindex: 0, onclick: () => goTo(b.book, b.page) },
+    const item = el('div', { class: 'item', style: `background:${pastel(b.color)};border-left:6px solid ${RIBBON[b.color]}`, tabindex: 0, onclick: () => goTo(b.book, b.page, b.y ?? null) },
       el('div', { class: 'title' }, b.title || labelOf(b.book, b.page)),
-      el('div', { class: 'where' }, `${bookById[b.book].title} · p.${b.page}`),
+      b.quote && b.quote !== b.title ? el('div', { class: 'quote' }, b.quote) : null,
+      el('div', { class: 'where' }, `${bookById[b.book].title} · p.${b.page}` + (b.y != null ? ' · 문장' : '')),
       el('div', { class: 'when' }, `🕒 저장 ${fmt(b.updatedAt)}`),
       el('div', { class: 'acts' },
         el('button', { title: '이름·색상 바꾸기', onclick: async (e) => {
@@ -805,6 +840,29 @@ function refreshLists() {
     );
     mList.append(item);
   }
+
+  // 형광펜 목록
+  const hls = [...store.data.highlights].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  $('#cntHighlights').textContent = hls.length;
+  filterChips($('#hlFilter'), 'hl', hls);
+  const hList = $('#hlList');
+  hList.innerHTML = '';
+  const hShown = hls.filter((h) => filters.hl === 'all' || h.color === filters.hl);
+  if (!hShown.length) hList.append(el('div', { class: 'empty' }, '아직 형광펜이 없어요.', el('br'), '본문을 드래그한 뒤 색을 골라 보세요.'));
+  for (const h of hShown) {
+    hList.append(el('div', { class: 'item', style: `background:#fff;border-left:6px solid ${HL[h.color]}`, tabindex: 0, onclick: async () => {
+      await goTo(h.book, h.page, h.y);
+      $$(`.hl[data-id="${h.id}"]`).forEach((x) => { x.classList.remove('flash'); void x.offsetWidth; x.classList.add('flash'); });
+    } },
+      el('div', { class: 'preview', style: `background:linear-gradient(transparent 55%, ${HL[h.color]}99 55%);display:inline` }, h.text.slice(0, 160)),
+      el('div', { class: 'where', style: 'margin-top:4px' }, `${bookById[h.book].title} · p.${h.page} · ${labelOf(h.book, h.page)}`),
+      el('div', { class: 'when' }, `🕒 칠한 날 ${fmt(h.createdAt)}` + (h.updatedAt !== h.createdAt ? ` · 수정 ${fmt(h.updatedAt)}` : '')),
+      el('div', { class: 'acts' },
+        el('button', { title: '색 바꾸기', onclick: (e) => { e.stopPropagation(); editHighlight(h, e.currentTarget); } }, '🎨'),
+        el('button', { title: '삭제', onclick: (e) => { e.stopPropagation(); removeHighlight(h.id); } }, '🗑'),
+      ),
+    ));
+  }
 }
 
 function refreshPageDecor(wrap) {
@@ -817,8 +875,38 @@ function refreshPageDecor(wrap) {
   btn.style.background = bm ? pastel(bm.color) : '';
   btn.title = bm ? `저장 ${fmt(bm.updatedAt)} · 눌러서 이름/색 변경·삭제` : '이 페이지에 책갈피 꽂기';
   const page = $('.page', wrap);
-  $('.ribbon', page)?.remove();
+  $$('.ribbon, .marks, .flag, .pin', page).forEach((x) => x.remove());
   if (bm) page.append(el('div', { class: 'ribbon', title: bm.title, style: `background:${RIBBON[bm.color]}`, onclick: (e) => editBookmark(bm, e.currentTarget) }));
+
+  const book = current.bookId;
+  const marks = el('div', { class: 'marks' });
+  const pct = (v) => (v * 100).toFixed(3) + '%';
+  const box = (r, cls, style) => el('div', { class: cls, style: `left:${pct(r.x)};top:${pct(r.y)};width:${pct(r.w)};height:${pct(r.h)};${style}` });
+  for (const h of store.data.highlights) {
+    if (h.book !== book || h.page !== p) continue;
+    for (const r of h.rects) { const d = box(r, 'hl', `background:${HL[h.color]}`); d.dataset.id = h.id; marks.append(d); }
+  }
+  for (const m of store.data.memos) {
+    if (m.book !== book || m.page !== p || m.draft || !m.rects?.length) continue;
+    for (const r of m.rects) marks.append(box(r, 'uline dash', `border-color:${RIBBON[m.color]}`));
+    const last = m.rects[m.rects.length - 1];
+    page.append(el('div', {
+      class: 'pin', title: '메모 보기: ' + htmlToText(m.html).slice(0, 60),
+      style: `left:${pct(Math.min(last.x + last.w, 0.95))};top:${pct(last.y)};background:${pastel(m.color)}`,
+      onclick: () => {
+        const card = $(`.memo[data-id="${m.id}"]`);
+        if (card) { card.scrollIntoView({ block: 'center', behavior: 'smooth' }); card.animate([{ outline: '3px solid #6c9a7f' }, { outline: '3px solid transparent' }], { duration: 1400 }); }
+      },
+    }, '📝'));
+  }
+  for (const b of store.data.bookmarks) {
+    if (b.book !== book || b.page !== p || b.y == null) continue;
+    for (const r of b.rects || []) marks.append(box(r, 'uline', `border-color:${RIBBON[b.color]}`));
+    const f = el('div', { class: 'flag', title: `${b.title} · 저장 ${fmt(b.updatedAt)}`, style: `top:${pct(b.y + (b.rects?.[0]?.h || 0) / 2)};background:${RIBBON[b.color]}`, onclick: (e) => editBookmark(b, e.currentTarget) }, '🔖');
+    f.dataset.id = b.id;
+    page.append(f);
+  }
+  page.append(marks);
 }
 
 function refreshAll() {
@@ -835,9 +923,12 @@ function refreshAll() {
 /* 현재 보고 있는 페이지에 책갈피·메모 */
 $('#btnBookmarkHere').onclick = () => {
   if (!current) return toast('먼저 목차에서 단원을 골라 주세요');
+  const caps = captureSelection();
+  if (caps) { clearSel(); addBookmarkAt(caps[0]); return; }
   const p = visiblePage();
   toggleBookmark(current.bookId, p, $(`#pg-${p} .bm-btn`));
 };
+$('#btnBookmarkHere').addEventListener('mousedown', (e) => e.preventDefault());
 $('#btnMemoHere').onclick = () => {
   if (!current) return toast('먼저 목차에서 단원을 골라 주세요');
   // 선택한 글이 있으면 그 페이지에, 없으면 보고 있는 페이지에
@@ -850,12 +941,190 @@ $('#btnMemoHere').addEventListener('mousedown', (e) => e.preventDefault());
 document.addEventListener('mousedown', (e) => { if (e.target.closest('.page-head .btn')) e.preventDefault(); });
 
 /* =========================================================
+ *  본문 드래그: 형광펜 · 문장 책갈피 · 문장 메모
+ * ========================================================= */
+/** 현재 선택 영역을 페이지별 {book, page, rects(0~1 비율), y, text}로 */
+function captureSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const range = sel.getRangeAt(0);
+  let root = range.commonAncestorContainer;
+  if (root.nodeType !== 1) root = root.parentElement;
+  if (root.contains(pagesEl)) root = pagesEl;
+  if (!pagesEl.contains(root) || root.closest('.memo, .page-head')) return null;
+  const groups = new Map();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!range.intersectsNode(n)) continue;
+    const layer = n.parentElement.closest('.textLayer');
+    if (!layer) continue;
+    const pageEl = layer.parentElement;
+    const st = n === range.startContainer ? range.startOffset : 0;
+    const en = n === range.endContainer ? range.endOffset : n.length;
+    if (en <= st) continue;
+    const r = document.createRange();
+    r.setStart(n, st); r.setEnd(n, en);
+    let g = groups.get(pageEl);
+    if (!g) { g = { pageEl, book: pageEl.dataset.book, page: +pageEl.dataset.page, raw: [], text: '', lastTop: null }; groups.set(pageEl, g); }
+    const cr = [...r.getClientRects()].filter((c) => c.width > 0.5 && c.height > 0.5);
+    if (cr.length && g.lastTop != null && Math.abs(cr[0].top - g.lastTop) > cr[0].height * 0.6) g.text += ' ';
+    if (cr.length) g.lastTop = cr[cr.length - 1].top;
+    g.text += n.data.slice(st, en);
+    g.raw.push(...cr);
+  }
+  const out = [];
+  for (const g of groups.values()) {
+    const text = g.text.replace(/\s+/g, ' ').trim();
+    if (!text || !g.raw.length) continue;
+    const pr = g.pageEl.getBoundingClientRect();
+    const lines = [];
+    for (const c of [...g.raw].sort((a, b) => a.top - b.top || a.left - b.left)) {
+      const mid = c.top + c.height / 2;
+      let line = lines.find((L) => Math.abs(L.mid - mid) < Math.min(L.h, c.height) * 0.5 && c.left - L.right < Math.max(L.h, c.height) * 1.5 && L.left - c.right < Math.max(L.h, c.height) * 1.5);
+      if (!line) { lines.push({ left: c.left, right: c.right, top: c.top, bottom: c.bottom, mid, h: c.height }); continue; }
+      line.left = Math.min(line.left, c.left); line.right = Math.max(line.right, c.right);
+      line.top = Math.min(line.top, c.top); line.bottom = Math.max(line.bottom, c.bottom);
+      line.h = line.bottom - line.top;
+    }
+    const rects = lines.slice(0, 300).map((L) => ({
+      x: (L.left - pr.left) / pr.width, y: (L.top - pr.top) / pr.height,
+      w: (L.right - L.left) / pr.width, h: (L.bottom - L.top) / pr.height,
+    })).sort((a, b) => a.y - b.y || a.x - b.x);
+    const b = g.raw.reduce((a, c) => ({ left: Math.min(a.left, c.left), top: Math.min(a.top, c.top), right: Math.max(a.right, c.right), bottom: Math.max(a.bottom, c.bottom) }),
+      { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
+    out.push({ book: g.book, page: g.page, rects, y: rects[0].y, text: text.slice(0, 2000), box: { ...b, width: b.right - b.left, height: b.bottom - b.top } });
+  }
+  return out.length ? out.sort((a, b) => a.page - b.page) : null;
+}
+
+const selbar = $('#selbar');
+let selCaps = null;
+let pointerDown = false;
+function hideSelbar() { selbar.hidden = true; selCaps = null; }
+function showSelbar() {
+  const caps = captureSelection();
+  if (!caps) { hideSelbar(); return; }
+  selCaps = caps;
+  selbar.innerHTML = '';
+  const keep = (e) => e.preventDefault();
+  selbar.append(el('span', { class: 'lbl' }, '🖍'));
+  for (const c of PASTELS) {
+    selbar.append(el('button', { class: 'hlsw', type: 'button', title: `형광펜: ${c.name}`, 'aria-label': `형광펜 ${c.name}`, style: `background:${HL[c.id]}`, onmousedown: keep, onclick: () => addHighlight(c.id) }));
+  }
+  selbar.append(
+    el('span', { class: 'vsep' }),
+    el('button', { class: 'sb', type: 'button', title: '이 문장 자리에 책갈피', onmousedown: keep, onclick: () => { const c = selCaps[0]; clearSel(); addBookmarkAt(c); } }, '🔖 책갈피'),
+    el('button', { class: 'sb', type: 'button', title: '이 문장에 메모 달기', onmousedown: keep, onclick: () => { const c = selCaps[0]; clearSel(); addMemo(c.book, c.page, c); } }, '📝 메모'),
+    el('button', { class: 'sb', type: 'button', title: '복사', onmousedown: keep, onclick: async () => {
+      const t = selCaps.map((c) => c.text).join(' ');
+      try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch { toast('복사하지 못했어요'); }
+    } }, '📋'),
+  );
+  selbar.hidden = false;
+  placeSelbar();
+}
+function placeSelbar() {
+  if (selbar.hidden || !selCaps) return;
+  const sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  const r = sel.getRangeAt(0).getBoundingClientRect();
+  const vr = viewer.getBoundingClientRect();
+  const bw = selbar.offsetWidth, bh = selbar.offsetHeight;
+  let top = r.top - bh - 10;
+  if (top < vr.top + 4) top = Math.min(r.bottom + 10, window.innerHeight - bh - 10);
+  const left = Math.min(window.innerWidth - bw - 8, Math.max(8, r.left + r.width / 2 - bw / 2));
+  selbar.style.left = left + 'px';
+  selbar.style.top = top + 'px';
+}
+function clearSel() { clearTimeout(selTimer); window.getSelection()?.removeAllRanges(); hideSelbar(); }
+
+let selTimer;
+document.addEventListener('selectionchange', () => {
+  clearTimeout(selTimer);
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) { hideSelbar(); return; }
+  if (pointerDown) return;
+  selTimer = setTimeout(showSelbar, 200);
+});
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('#selbar')) return;
+  pointerDown = true;
+  const layer = e.target.closest('.textLayer');
+  if (layer) layer.classList.add('selecting');
+});
+document.addEventListener('pointerup', () => {
+  pointerDown = false;
+  $$('.textLayer.selecting').forEach((x) => x.classList.remove('selecting'));
+  clearTimeout(selTimer);
+  selTimer = setTimeout(showSelbar, 30);
+});
+viewer.addEventListener('scroll', placeSelbar);
+
+function addHighlight(color) {
+  if (!selCaps) return;
+  const t = nowISO();
+  for (const c of selCaps) {
+    store.data.highlights.push({ id: uid(), book: c.book, page: c.page, y: c.y, rects: c.rects, text: c.text, color, createdAt: t, updatedAt: t });
+  }
+  store.save();
+  clearSel();
+  refreshAll();
+  toast(`🖍 형광펜 저장 · ${fmt(t)}`);
+}
+
+function editHighlight(h, anchor) {
+  const meta = el('div', { class: 'meta' });
+  const paint = () => { meta.innerHTML = ''; meta.append(`${bookById[h.book].title} · p.${h.page}`, el('br'), `칠한 날: ${fmt(h.createdAt)}`, el('br'), `마지막 저장: ${fmt(h.updatedAt)}`); };
+  paint();
+  const row = el('div', { class: 'swatches' });
+  for (const c of PASTELS) {
+    row.append(el('button', { class: 'swatch' + (c.id === h.color ? ' sel' : ''), title: c.name, type: 'button', style: `background:${HL[c.id]}`,
+      onclick: (e) => {
+        h.color = c.id; h.updatedAt = nowISO(); store.save(); paint(); refreshAll();
+        $$('.swatch', row).forEach((s) => s.classList.remove('sel')); e.currentTarget.classList.add('sel');
+      } }));
+  }
+  openPopover(anchor, el('div', {},
+    el('h4', {}, '🖍 형광펜'),
+    el('div', { class: 'quote' }, h.text),
+    el('div', { class: 'row' }, el('span', { style: 'font-size:12px;color:#7b746a' }, '색상'), row),
+    meta,
+    el('div', { class: 'foot' },
+      el('button', { class: 'btn danger', onclick: () => { removeHighlight(h.id); closePopover(); } }, '🗑 지우기'),
+      el('button', { class: 'btn soft', onclick: async () => {
+        closePopover();
+        if (!current || current.bookId !== h.book || !$(`#pg-${h.page}`, pagesEl)) await goTo(h.book, h.page, h.y);
+        addMemo(h.book, h.page, { book: h.book, page: h.page, y: h.y, rects: h.rects, text: h.text });
+      } }, '📝 메모 달기'),
+    ),
+  ));
+}
+function removeHighlight(id) {
+  store.data.highlights = store.data.highlights.filter((h) => h.id !== id);
+  store.save();
+  refreshAll();
+  toast('형광펜을 지웠어요');
+}
+// 칠한 형광펜을 누르면 편집
+pagesEl.addEventListener('click', (e) => {
+  const pageEl = e.target.closest('.page');
+  if (!pageEl || e.target.closest('.flag, .pin, .ribbon')) return;
+  const sel = window.getSelection();
+  if (sel && !sel.isCollapsed) return;
+  const pr = pageEl.getBoundingClientRect();
+  const x = (e.clientX - pr.left) / pr.width, y = (e.clientY - pr.top) / pr.height;
+  const hit = [...store.data.highlights].reverse().find((h) => h.book === pageEl.dataset.book && h.page === +pageEl.dataset.page
+    && h.rects.some((r) => x >= r.x - 0.003 && x <= r.x + r.w + 0.003 && y >= r.y - 0.003 && y <= r.y + r.h + 0.003));
+  if (hit) editHighlight(hit, { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 });
+});
+
+/* =========================================================
  *  백업 내보내기 / 불러오기
  * ========================================================= */
 $('#btnExport').onclick = () => {
-  const data = { app: 'eat-science-study', version: 1, exportedAt: nowISO(), bookmarks: store.data.bookmarks, memos: store.data.memos.filter((m) => !m.draft) };
+  const data = { app: 'eat-science-study', version: 1, exportedAt: nowISO(), bookmarks: store.data.bookmarks, memos: store.data.memos.filter((m) => !m.draft), highlights: store.data.highlights };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const a = el('a', { href: URL.createObjectURL(blob), download: `스터디-책갈피메모-${new Date().toISOString().slice(0, 10)}.json` });
+  const a = el('a', { href: URL.createObjectURL(blob), download: `스터디-책갈피메모형광펜-${new Date().toISOString().slice(0, 10)}.json` });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   toast('백업 파일을 내려받았어요');
@@ -880,21 +1149,33 @@ $('#fileImport').addEventListener('change', async (e) => {
       return [[...map.values()], added];
     };
     const valid = (r) => r && typeof r.id === 'string' && bookById[r.book] && Number.isInteger(r.page) && r.page >= 1 && r.page <= bookById[r.book].pages;
+    const num = (v) => (typeof v === 'number' && isFinite(v) && v >= -0.1 && v <= 1.1 ? v : null);
+    const cleanRects = (rs) => (Array.isArray(rs) ? rs.slice(0, 300).map((r) => r && { x: num(r.x), y: num(r.y), w: num(r.w), h: num(r.h) })
+      .filter((r) => r && r.x != null && r.y != null && r.w != null && r.h != null) : []);
+    const anchorOf = (r) => {
+      const rects = cleanRects(r.rects);
+      return rects.length ? { y: num(r.y) ?? rects[0].y, rects, quote: String(r.quote || '').slice(0, 1000) } : {};
+    };
     const [bms, nb] = merge(store.data.bookmarks, data.bookmarks, (r) => valid(r) ? {
-      id: r.id, book: r.book, page: r.page, title: String(r.title || '').slice(0, 200), color: okColor(r.color), createdAt: String(r.createdAt || nowISO()), updatedAt: String(r.updatedAt || nowISO()),
+      id: r.id, book: r.book, page: r.page, title: String(r.title || '').slice(0, 200), color: okColor(r.color), createdAt: String(r.createdAt || nowISO()), updatedAt: String(r.updatedAt || nowISO()), ...anchorOf(r),
     } : null);
     const [memos, nm] = merge(store.data.memos.filter((m) => !m.draft), data.memos, (r) => valid(r) ? {
-      id: r.id, book: r.book, page: r.page, html: sanitize(String(r.html || '')), color: okColor(r.color), createdAt: String(r.createdAt || nowISO()), updatedAt: String(r.updatedAt || nowISO()),
+      id: r.id, book: r.book, page: r.page, html: sanitize(String(r.html || '')), color: okColor(r.color), createdAt: String(r.createdAt || nowISO()), updatedAt: String(r.updatedAt || nowISO()), ...anchorOf(r),
     } : null);
-    store.data.bookmarks = bms; store.data.memos = memos;
-    // 같은 페이지에 책갈피가 두 개면 최신 것만 남김
+    const [hls, nh] = merge(store.data.highlights, Array.isArray(data.highlights) ? data.highlights : [], (r) => {
+      if (!valid(r)) return null;
+      const a = anchorOf(r);
+      return a.rects ? { id: r.id, book: r.book, page: r.page, y: a.y, rects: a.rects, text: String(r.text || '').slice(0, 2000), color: okColor(r.color), createdAt: String(r.createdAt || nowISO()), updatedAt: String(r.updatedAt || nowISO()) } : null;
+    });
+    store.data.bookmarks = bms; store.data.memos = memos; store.data.highlights = hls;
+    // 같은 페이지 전체 책갈피가 두 개면 최신 것만 남김
     const seen = new Map();
-    for (const b of [...store.data.bookmarks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))) { const k = b.book + b.page; if (!seen.has(k)) seen.set(k, b); }
+    for (const b of [...store.data.bookmarks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))) { const k = b.y == null ? b.book + b.page : b.id; if (!seen.has(k)) seen.set(k, b); }
     store.data.bookmarks = [...seen.values()];
     store.save();
     openEditorId = null;
     refreshAll();
-    toast(`불러오기 완료 · 책갈피 ${nb}개, 메모 ${nm}개 추가`);
+    toast(`불러오기 완료 · 책갈피 ${nb}개, 메모 ${nm}개, 형광펜 ${nh}개 추가`);
   } catch (err) {
     console.error(err);
     toast('⚠ 백업 파일을 읽을 수 없어요');
@@ -919,6 +1200,7 @@ if (location.protocol === 'file:') {
 }
 store.load();
 store.data.memos = store.data.memos.filter((m) => !m.draft);
+if (!Array.isArray(store.data.highlights)) store.data.highlights = [];
 renderToc();
 refreshLists();
 const wb = $('#welcomeBooks');
