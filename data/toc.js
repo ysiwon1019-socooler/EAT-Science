@@ -4,7 +4,7 @@ window.BOOKS = [
   "title": "3과학으로 접근하는 학교 식생활코칭",
   "subtitle": "학교 식생활코칭 개인 스터디 자료",
   "file": "pdf/study.pdf",
-  "pages": 64,
+  "pages": 63,
   "toc": [
    {
     "title": "표지",
@@ -450,17 +450,12 @@ window.BOOKS = [
       ]
      },
      {
-      "title": "3장. 교육부 학교 영양상담 매뉴얼의 배경 이론",
+      "title": "3장. 학교 영양상담 기술",
       "page": 44,
-      "children": []
-     },
-     {
-      "title": "4장. 학교 영양상담 기술",
-      "page": 45,
       "children": [
        {
         "title": "1. 듣고 받아들이는 기술",
-        "page": 45,
+        "page": 44,
         "anchor": true
        },
        {
@@ -470,17 +465,17 @@ window.BOOKS = [
        },
        {
         "title": "3. 변화를 이끄는 기술",
-        "page": 46,
+        "page": 45,
         "anchor": true
        },
        {
         "title": "4. 대화를 막는 말 바꾸기",
-        "page": 46,
+        "page": 45,
         "anchor": true
        },
        {
         "title": "5. 연령에 맞게 쓰기",
-        "page": 47,
+        "page": 46,
         "anchor": true
        }
       ]
@@ -489,90 +484,90 @@ window.BOOKS = [
    },
    {
     "title": "부록 1. 나채움 플래너와 3단계 개별 상담 연결 (제안)",
-    "page": 48,
+    "page": 47,
     "children": [
      {
       "title": "1. 나채움 플래너에 담긴 행동과학 원리",
-      "page": 48,
+      "page": 47,
       "anchor": true
      },
      {
       "title": "2. 3단계 개별 상담 연결 절차",
-      "page": 48,
+      "page": 47,
       "anchor": true
      },
      {
       "title": "3. ABC 식행동 관찰 체크리스트 사용 안내",
-      "page": 51,
+      "page": 50,
       "anchor": true
      },
      {
       "title": "4. 함께 보완하면 좋은 점 (제안)",
-      "page": 51,
+      "page": 50,
       "anchor": true
      }
     ]
    },
    {
     "title": "부록 2. 학교 영양상담 1년 운영 흐름과 개별 상담 판단 체크리스트 (제안)",
-    "page": 52,
+    "page": 51,
     "children": [
      {
       "title": "1. 다섯 가지의 역할",
-      "page": 52,
+      "page": 51,
       "anchor": true
      },
      {
       "title": "2. 1년 운영 흐름",
-      "page": 53,
+      "page": 52,
       "anchor": true
      },
      {
       "title": "3. 개별 상담 판단 체크리스트",
-      "page": 54,
+      "page": 53,
       "anchor": true
      }
     ]
    },
    {
     "title": "부록 3. 영양상담 ABC 식행동 관찰 체크리스트 (양식)",
-    "page": 56,
+    "page": 55,
     "children": [
      {
       "title": "1. 기본 정보",
-      "page": 56,
+      "page": 55,
       "anchor": true
      },
      {
       "title": "2. 관찰 기록지 (1회 1장)",
-      "page": 57,
+      "page": 56,
       "anchor": true
      },
      {
       "title": "3. 섭취량",
-      "page": 58,
+      "page": 57,
       "anchor": true
      },
      {
       "title": "4. 누적 요약표",
-      "page": 58,
+      "page": 57,
       "anchor": true
      },
      {
       "title": "5. 행동 기능 분석",
-      "page": 58,
+      "page": 57,
       "anchor": true
      },
      {
       "title": "6. 상담 연계 계획",
-      "page": 59,
+      "page": 58,
       "anchor": true
      }
     ]
    },
    {
     "title": "참고문헌",
-    "page": 60,
+    "page": 59,
     "children": []
    }
   ]
