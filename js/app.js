@@ -80,6 +80,10 @@ for (const book of BOOKS) {
     }
     n.end = end;
   });
+  // 다음 단원과 같은 쪽에서 끝나는 경우: 자기 소제목이 있는 쪽까지는 포함
+  for (const n of [...book.flat].reverse()) {
+    for (const c of n.children) n.end = Math.max(n.end, c.end, c.page);
+  }
 }
 const nodeById = Object.fromEntries(nodes.map((n) => [n.id, n]));
 /** 화면에 펼칠 단원(anchor 항목이면 상위 단원) */

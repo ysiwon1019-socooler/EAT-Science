@@ -4,7 +4,7 @@ window.BOOKS = [
   "title": "3과학으로 접근하는 학교 식생활코칭",
   "subtitle": "학교 식생활코칭 개인 스터디 자료",
   "file": "pdf/study.pdf",
-  "pages": 54,
+  "pages": 64,
   "toc": [
    {
     "title": "표지",
@@ -394,91 +394,185 @@ window.BOOKS = [
     ]
    },
    {
-    "title": "부록 1. 나채움 플래너와 3단계 개별 상담 연결 (제안)",
+    "title": "8부. 참고 — 영양교육·영양상담 관련 이론과 상담 기술",
     "page": 39,
     "children": [
      {
-      "title": "1. 나채움 플래너에 담긴 행동과학 원리",
+      "title": "1장. 영양교육 관련 이론",
       "page": 39,
+      "children": [
+       {
+        "title": "1. 건강신념모델 (Health Belief Model, HBM)",
+        "page": 39,
+        "anchor": true
+       },
+       {
+        "title": "2. 합리적 행동이론과 계획적 행동이론 (TRA, TPB)",
+        "page": 40,
+        "anchor": true
+       },
+       {
+        "title": "3. 사회인지론 (Social Cognitive Theory, SCT)",
+        "page": 40,
+        "anchor": true
+       }
+      ]
+     },
+     {
+      "title": "2장. 영양상담 관련 이론",
+      "page": 42,
+      "children": [
+       {
+        "title": "1. 행동주의 이론",
+        "page": 42,
+        "anchor": true
+       },
+       {
+        "title": "2. 인지행동 이론",
+        "page": 43,
+        "anchor": true
+       },
+       {
+        "title": "3. 인간중심(내담자중심) 이론",
+        "page": 43,
+        "anchor": true
+       },
+       {
+        "title": "4. 동기강화상담 (동기면담)",
+        "page": 43,
+        "anchor": true
+       },
+       {
+        "title": "5. 네 상담 이론 비교",
+        "page": 44,
+        "anchor": true
+       }
+      ]
+     },
+     {
+      "title": "3장. 교육부 학교 영양상담 매뉴얼의 배경 이론",
+      "page": 44,
+      "children": []
+     },
+     {
+      "title": "4장. 학교 영양상담 기술",
+      "page": 45,
+      "children": [
+       {
+        "title": "1. 듣고 받아들이는 기술",
+        "page": 45,
+        "anchor": true
+       },
+       {
+        "title": "2. 확인하고 정리하는 기술",
+        "page": 45,
+        "anchor": true
+       },
+       {
+        "title": "3. 변화를 이끄는 기술",
+        "page": 46,
+        "anchor": true
+       },
+       {
+        "title": "4. 대화를 막는 말 바꾸기",
+        "page": 46,
+        "anchor": true
+       },
+       {
+        "title": "5. 연령에 맞게 쓰기",
+        "page": 47,
+        "anchor": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "title": "부록 1. 나채움 플래너와 3단계 개별 상담 연결 (제안)",
+    "page": 48,
+    "children": [
+     {
+      "title": "1. 나채움 플래너에 담긴 행동과학 원리",
+      "page": 48,
       "anchor": true
      },
      {
       "title": "2. 3단계 개별 상담 연결 절차",
-      "page": 39,
+      "page": 48,
       "anchor": true
      },
      {
       "title": "3. ABC 식행동 관찰 체크리스트 사용 안내",
-      "page": 42,
+      "page": 51,
       "anchor": true
      },
      {
       "title": "4. 함께 보완하면 좋은 점 (제안)",
-      "page": 42,
+      "page": 51,
       "anchor": true
      }
     ]
    },
    {
     "title": "부록 2. 학교 영양상담 1년 운영 흐름과 개별 상담 판단 체크리스트 (제안)",
-    "page": 43,
+    "page": 52,
     "children": [
      {
       "title": "1. 다섯 가지의 역할",
-      "page": 43,
+      "page": 52,
       "anchor": true
      },
      {
       "title": "2. 1년 운영 흐름",
-      "page": 44,
+      "page": 53,
       "anchor": true
      },
      {
       "title": "3. 개별 상담 판단 체크리스트",
-      "page": 45,
+      "page": 54,
       "anchor": true
      }
     ]
    },
    {
     "title": "부록 3. 영양상담 ABC 식행동 관찰 체크리스트 (양식)",
-    "page": 47,
+    "page": 56,
     "children": [
      {
       "title": "1. 기본 정보",
-      "page": 47,
+      "page": 56,
       "anchor": true
      },
      {
       "title": "2. 관찰 기록지 (1회 1장)",
-      "page": 48,
+      "page": 57,
       "anchor": true
      },
      {
       "title": "3. 섭취량",
-      "page": 49,
+      "page": 58,
       "anchor": true
      },
      {
       "title": "4. 누적 요약표",
-      "page": 49,
+      "page": 58,
       "anchor": true
      },
      {
       "title": "5. 행동 기능 분석",
-      "page": 49,
+      "page": 58,
       "anchor": true
      },
      {
       "title": "6. 상담 연계 계획",
-      "page": 50,
+      "page": 59,
       "anchor": true
      }
     ]
    },
    {
     "title": "참고문헌",
-    "page": 51,
+    "page": 60,
     "children": []
    }
   ]
